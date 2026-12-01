@@ -539,6 +539,37 @@ class SeleccionDeCabeceras(unittest.TestCase):
             self.sch.medios_solicitados("rtcv")
 
 
+class CadenciaDeTiradas(SeleccionDeCabeceras):
+    """
+    El cron de Actions y el modo daemon tienen que pedir las mismas horas. Si
+    no, `observaciones` mediría permanencias con granos distintos según quién
+    ejecutase el pipeline, sin que nada lo delatase.
+    """
+
+    # Heredar de SeleccionDeCabeceras es solo para reutilizar su setUp: sus
+    # tests no tienen por qué repetirse aquí.
+    test_vacio_significa_todas = None
+    test_una_o_varias = None
+    test_una_errata_es_un_error_inmediato = None
+
+    def _horas_del_cron(self):
+        import re
+        texto = (RAIZ / ".github" / "workflows" / "scraping.yml").read_text(encoding="utf-8")
+        crons = re.findall(r'^\s*-\s*cron:\s*"([^"]+)"', texto, re.MULTILINE)
+        self.assertEqual(len(crons), 1, "se esperaba un único cron en scraping.yml")
+        minuto, horas, dia, mes, semana = crons[0].split()
+        self.assertEqual((dia, mes, semana), ("*", "*", "*"))
+        return {f"{int(h):02d}:{int(minuto):02d}" for h in horas.split(",")}
+
+    def test_cron_y_daemon_coinciden(self):
+        self.assertEqual(self._horas_del_cron(), set(self.sch.HORAS_DE_TIRADA))
+
+    def test_dos_tiradas_diarias(self):
+        # Decisión del 2026-12-01. Cambiarla es un cambio de instrumento: hay
+        # que anotarlo en docs/estado-instrumentacion.md y en la ficha técnica.
+        self.assertEqual(len(self.sch.HORAS_DE_TIRADA), 2)
+
+
 class ExtraccionDelCuerpo(unittest.TestCase):
     """
     El contenedor con nombre propio gana a la etiqueta <article>: muchas
@@ -575,3 +606,21 @@ class ExtraccionDelCuerpo(unittest.TestCase):
         </article></body></html>"""
         texto = scraper.texto_desde_html(html, "https://ejemplo.es/pieza/")
         self.assertIn("ayudas al alquiler", texto)
+
+    def test_joomla_sin_article_ni_main(self):
+        # Estructura de El Time: ni <article>, ni <main>, ni JSON-LD. Sin
+        # `div.item-page` la cabecera rendía cero textos.
+        html = """<html><body>
+          <div class="custom"><p>Suscríbete al boletín semanal y recibe las noticias de la isla.</p></div>
+          <div class="item-page">
+            <h2>El PSOE exige cubrir las plazas de la escuela infantil</h2>
+            <dl class="article-info"><dd>30 Noviembre 2026</dd></dl>
+            <p>El grupo municipal exige a la consejería que cubra las seis plazas de
+               educadora vacantes en la escuela infantil del municipio.</p>
+            <p>Las familias denunciaron la situación en abril mediante un escrito
+               que, según los socialistas, no ha recibido respuesta.</p>
+          </div>
+        </body></html>"""
+        texto = scraper.texto_desde_html(html, "https://eltime.es/politica/1-pieza.html")
+        self.assertIn("seis plazas de", texto)
+        self.assertNotIn("boletín", texto)
