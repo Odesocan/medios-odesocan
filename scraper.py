@@ -1103,9 +1103,17 @@ def texto_desde_html(html: str, url: str) -> Optional[str]:
     # rendía nada porque su cuerpo vive en un `post-content` de WordPress.
     # Comprobado sobre piezas reales: para Canarias7, El Día, La Provincia y
     # Atlántico Hoy el texto extraído es idéntico en ambos órdenes.
+    #
+    # `div.item-page` es el contenedor de artículo de Joomla. El Time no tiene
+    # <article>, ni <main>, ni JSON-LD, así que sin él no rendía ni un texto
+    # desde su alta (0 de 1.953 piezas a 2026-12-01). Va detrás de los
+    # contenedores con nombre propio y delante de <article> por la misma razón
+    # que los demás. Comprobado sobre piezas reales del resto de cabeceras: el
+    # texto extraído no cambia.
     for selector in [
         "[class*='article-body']", "[class*='entry-content']",
         "[class*='news-body']", "[class*='post-content']",
+        "div.item-page",
         "article", "main", ".content",
     ]:
         nodo = soup.select_one(selector)

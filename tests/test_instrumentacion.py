@@ -575,3 +575,21 @@ class ExtraccionDelCuerpo(unittest.TestCase):
         </article></body></html>"""
         texto = scraper.texto_desde_html(html, "https://ejemplo.es/pieza/")
         self.assertIn("ayudas al alquiler", texto)
+
+    def test_joomla_sin_article_ni_main(self):
+        # Estructura de El Time: ni <article>, ni <main>, ni JSON-LD. Sin
+        # `div.item-page` la cabecera rendía cero textos.
+        html = """<html><body>
+          <div class="custom"><p>Suscríbete al boletín semanal y recibe las noticias de la isla.</p></div>
+          <div class="item-page">
+            <h2>El PSOE exige cubrir las plazas de la escuela infantil</h2>
+            <dl class="article-info"><dd>30 Noviembre 2026</dd></dl>
+            <p>El grupo municipal exige a la consejería que cubra las seis plazas de
+               educadora vacantes en la escuela infantil del municipio.</p>
+            <p>Las familias denunciaron la situación en abril mediante un escrito
+               que, según los socialistas, no ha recibido respuesta.</p>
+          </div>
+        </body></html>"""
+        texto = scraper.texto_desde_html(html, "https://eltime.es/politica/1-pieza.html")
+        self.assertIn("seis plazas de", texto)
+        self.assertNotIn("boletín", texto)

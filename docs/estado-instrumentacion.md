@@ -323,17 +323,110 @@ afectado, porque sus puntuaciones son mucho mayores que las de cualquier mes.
 Comprobado contra la API ya con el filtro: los dos peores ámbitos pasan de 16 y
 15 términos repetidos en sus 55 palabras a ninguno.
 
-## 7 · Qué queda por hacer
+## 7 · Revisión del 2026-12-01: cobertura de texto y universo efectivo
+
+Revisión de funcionamiento contra los runs de Actions, el log del job del
+2026-12-01 04:22 UTC y el corpus. El pipeline corre y sincroniza sin errores,
+pero salieron cuatro cosas.
+
+### La cadencia real es de dos tiradas al día, no de cuatro
+
+El cron sigue pidiendo cuatro (`0 2,8,14,20 * * *`), pero GitHub no lanza todas.
+Las que arrancan terminan bien: no es un fallo del pipeline, sino del
+planificador.
+
+| Periodo | Tiradas/día (`count(distinct run_id)` en `observaciones`) |
+|---|---|
+| Semanas del 14 y 21 de septiembre | 3,9 |
+| Octubre | 2,9–3,4 |
+| Noviembre | 2,3 → 2,0 |
+
+El equipo decide quedarse en dos tiradas diarias para no cargar el pipeline ni
+Supabase. Queda pendiente que el cron lo diga: mientras pida cuatro, el grano de
+la permanencia depende de cuántas lance GitHub cada día, y cualquier serie de
+permanencia entre septiembre y noviembre mide en parte esa caída (regla 10).
+
+### El Time: cero textos desde el alta, corregido
+
+El Time es un Joomla: no tiene `<article>`, ni `<main>`, ni JSON-LD, y el cuerpo
+vive en `div.item-page`, que no estaba entre los selectores. Resultado: **0 de
+1.953 piezas con texto**. Se añade `div.item-page` a `texto_desde_html()`, detrás
+de los contenedores con nombre propio y delante de `<article>`.
+
+Comprobado sobre piezas reales del 30 de noviembre: cuatro de El Time pasan de 0
+a 2.013–3.397 caracteres, y en una pieza de cada una de las otras doce
+cabeceras activas el texto extraído es idéntico carácter a carácter antes y
+después. Test nuevo: `test_joomla_sin_article_ni_main`.
+
+### Europa Press: bloqueo anti-bots desde la segunda semana de noviembre
+
+Rendía bien hasta principios de noviembre (58–81 textos por semana) y cae a 17,
+10, 3 y 0. Cada artículo devuelve 403 con una página de desafío JavaScript
+(«Just a moment…»). El listado sigue entrando por RSS, que no está bloqueado, así
+que **la saliencia no se ve afectada**: solo falta el cuerpo, que es lo que
+sostiene el encuadre. El RSS trae un resumen de unos 300 caracteres, no el
+texto.
+
+No se ha intentado sortear el desafío: es una decisión editorial y contractual,
+no técnica. Las salidas razonables son pedir acceso a Europa Press o declarar la
+cabecera sin cobertura de texto desde el 2026-11-09.
+
+### `laopinion` no es La Opinión de Tenerife, ni lo ha sido nunca en el corpus
+
+La Opinión de Tenerife **cerró en abril de 2019**. Prensa Ibérica reutilizó el
+dominio, y hoy `https://www.laopinion.es` sirve El Periódico de España (título y
+`canonical` de `epe.es`, ninguna mención a Tenerife en la portada). Las URL que
+recoge, con prefijo `/es/`, redirigen a la portada de `epe.es`, y por eso casi
+nunca hay texto.
+
+No es reciente. Desde la primera alta, en marzo de 2026, lo que el corpus
+guarda como `laopinion` son piezas de El Periódico de España y de otros diarios
+del grupo (Madrid, Barcelona, Ibiza, Andalucía): de 7.394 piezas, 3.030 llevan
+Madrid en la URL y solo 24 llevan Tenerife o Canarias.
+
+Consecuencias:
+
+- **Todo análisis del corpus debe excluir `medio = 'laopinion'`** hasta que se
+  decida qué hacer con esa serie. Incluirla mete la agenda de un diario nacional
+  en la «agenda del sistema» canaria (regla 5).
+- El universo efectivo de cabeceras canarias es **14**, no 17: faltan esta y las
+  dos muertas (`elpueblocanario`, `canariasnoticias`).
+- Ninguna de las cifras publicadas que incluyan `laopinion` describe la prensa
+  de Tenerife.
+
+No se ha tocado `config.py` ni el corpus: retirar la cabecera, renombrarla o
+marcar su histórico es decisión del equipo.
+
+### Las dos cabeceras muertas
+
+- `elpueblocanario`: el dominio no resuelve en DNS.
+- `canariasnoticias`: `config.py` apunta a `canariosnoticias.es` (con «o»), que
+  no existe. `canariasnoticias.es` sí responde, pero la portada se monta con
+  JavaScript y no trae titulares en el HTML, así que corregir la URL no basta:
+  haría falta Playwright y selectores nuevos, y comprobar antes que es la misma
+  cabecera.
+
+### `newspaper3k` no llega a usarse en producción
+
+Con las versiones de `requirements-ci.txt`, `from newspaper import Article`
+falla porque `lxml` ya no incluye `lxml.html.clean` (hace falta el paquete
+`lxml_html_clean`). `texto_desde_html()` se traga ese `ImportError` sin avisar,
+así que en Actions solo actúan el JSON-LD y los selectores de BeautifulSoup. Todo
+el texto del corpus sale de ahí. No se ha cambiado: activar `newspaper3k`
+cambiaría el texto de todas las cabeceras, y eso es un cambio de instrumento.
+
+## 8 · Qué queda por hacer
 
 1. **Decidir sobre el user-agent** (amenaza A9): es una decisión editorial, no
    técnica, y el volumen de peticiones se ha multiplicado por cuatro.
-2. **Diagnosticar o retirar las dos cabeceras muertas**, para que el universo
-   declarado y el efectivo coincidan.
+2. **Decidir qué se hace con `laopinion`** (apartado 7) y **diagnosticar o
+   retirar las dos cabeceras muertas**, para que el universo declarado y el
+   efectivo coincidan.
 3. **Vigilar el crecimiento**: del orden de 1.500 filas diarias de noticias más
    las observaciones. Si la cuota de Supabase se agota, el pipeline falla en
    silencio, porque `scheduler.py` captura las excepciones sin propagarlas.
 
-## 8 · Aviso de seguridad pendiente
+## 9 · Aviso de seguridad pendiente
 
 El asesor de Supabase marca como crítico que `medios.frecuencias_lexicas`
 tiene **Row Level Security deshabilitada**: cualquiera con la *anon* key
@@ -347,7 +440,7 @@ todo acceso. Decisión del equipo, no automática.
 ALTER TABLE "medios"."frecuencias_lexicas" ENABLE ROW LEVEL SECURITY;
 ```
 
-## 9 · Cómo repetir esta verificación
+## 10 · Cómo repetir esta verificación
 
 ```bash
 python -m unittest discover -s tests -v      # el plano del código
