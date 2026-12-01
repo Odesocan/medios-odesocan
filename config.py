@@ -694,10 +694,10 @@ SCRAPER = {
     # solo lo gastan las piezas nuevas y con tema.
     "texto_full_por_tirada": 15,
     # Días que se conserva el caché HTML de los ARTÍCULOS. Los listados nunca
-    # se sirven de caché: con cuatro tiradas diarias, una portada cacheada
+    # se sirven de caché: con varias tiradas diarias, una portada cacheada
     # fabricaría permanencia falsa en la tabla de observaciones (R2).
     "cache_ttl_dias": 7,
-    # robots.txt desactivado: monitoreo académico con 4 ejecuciones diarias de
+    # robots.txt desactivado: monitoreo académico con 2 ejecuciones diarias de
     # listado, menos tráfico que un lector humano. Decisión pendiente de
     # revisión editorial (amenaza A9 del cuaderno metodológico).
     "respetar_robots": False,

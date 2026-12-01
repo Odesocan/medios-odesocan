@@ -342,9 +342,28 @@ planificador.
 | Noviembre | 2,3 → 2,0 |
 
 El equipo decide quedarse en dos tiradas diarias para no cargar el pipeline ni
-Supabase. Queda pendiente que el cron lo diga: mientras pida cuatro, el grano de
-la permanencia depende de cuántas lance GitHub cada día, y cualquier serie de
-permanencia entre septiembre y noviembre mide en parte esa caída (regla 10).
+Supabase, y fijarlo en el cron en vez de dejar que el planificador decida el
+grano. **Desde la fusión de este cambio el cron es `17 7,19 * * *`**: 07:17 y
+19:17 UTC, cada doce horas (07:17 y 19:17 en Canarias en invierno, una hora más
+en verano). Minuto 17 porque en punto es cuando GitHub más retrasa y más
+tiradas descarta. `HORAS_DE_TIRADA` en `scheduler.py` pide las mismas horas, y
+dos tests (`CadenciaDeTiradas`) comprueban que coinciden y que son dos.
+
+Consecuencias para el análisis:
+
+- El grano de la permanencia es ahora de **doce horas**. Una pieza que entra y
+  sale de portada entre dos tiradas no queda registrada.
+- La serie de `observaciones` tiene tres tramos: cuatro tiradas sobre el papel
+  y casi cuatro en la práctica (septiembre), una caída gradual que decidía
+  GitHub (octubre y noviembre) y dos fijas (desde diciembre). Cualquier serie
+  de permanencia que cruce esos tramos mide en parte el cambio de cadencia
+  (regla 10). Lo prudente es normalizar por el número de tiradas de cada día,
+  que es `count(distinct run_id)`, y no por una constante.
+- **El cuaderno metodológico sigue diciendo cuatro.** En el apartado de duración
+  de la atención convierte observaciones en horas dividiendo por 4. Con dos
+  tiradas, cada observación equivale a doce horas, no a seis. El cuaderno no se
+  ha tocado porque es un texto con edición; habrá que corregirlo en la
+  siguiente.
 
 ### El Time: cero textos desde el alta, corregido
 

@@ -7,18 +7,21 @@ Dos modos:
 
   2. Modo cron (recomendado para producción en Linux/macOS):
        Añade a crontab:  crontab -e
-       # Cada seis horas, como el workflow de Actions
-       0 2,8,14,20 * * * /usr/bin/python3 /ruta/canarias_monitor/scheduler.py >> /ruta/logs/cron.log 2>&1
+       # Cada doce horas, como el workflow de Actions (hora UTC)
+       17 7,19 * * * /usr/bin/python3 /ruta/canarias_monitor/scheduler.py >> /ruta/logs/cron.log 2>&1
 
-La cadencia de referencia son cuatro tiradas diarias, cada seis horas (R5):
-es lo que da grano intradiario a la permanencia en portada y deja ver las
-piezas que aparecen y desaparecen dentro del mismo ciclo. Cambiarla cambia el
+La cadencia de referencia son dos tiradas diarias, cada doce horas, desde el
+2026-12-01. Entre septiembre y noviembre de 2026 eran cuatro sobre el papel
+(R5), pero GitHub solo lanzaba entre dos y cuatro, y el equipo decidió fijarla
+en dos para no cargar el pipeline ni Supabase. El grano de la permanencia en
+portada es de doce horas: no se ven las piezas que entran y salen de portada
+entre una tirada y la siguiente. Cambiar la cadencia cambia el
 significado de la columna `observaciones`, así que no es un ajuste inocuo:
 cualquier serie que use permanencia debe declarar cuántas tiradas diarias
 había en el periodo analizado.
 
 CRON CHEATSHEET para este proyecto:
-  Cada seis horas:       0 2,8,14,20 * * *
+  Cada doce horas:       17 7,19 * * *
   Cada hora:             0 * * * *
   Cada 2 horas:          0 */2 * * *
   Cada día a las 6am:    0 6 * * *
@@ -39,7 +42,9 @@ log = logging.getLogger("scheduler")
 
 # Las mismas cuatro horas que `.github/workflows/scraping.yml`. En UTC, como el
 # cron de Actions.
-HORAS_DE_TIRADA = ("02:00", "08:00", "14:00", "20:00")
+# En hora UTC, como el cron de Actions. El modo daemon usa la hora local de la
+# máquina, así que en una máquina que no esté en UTC hay que ajustarlas.
+HORAS_DE_TIRADA = ("07:17", "19:17")
 
 
 def configurar_logging() -> None:
@@ -154,8 +159,8 @@ if __name__ == "__main__":
 
     log.info("Scheduler iniciado en modo headless. No lanza el dashboard. Ctrl+C para detener.")
 
-    # Cuatro tiradas diarias, cada seis horas, igual que el workflow de Actions
-    # (R5). El modo daemon y el cron tienen que coincidir: si no, la columna
+    # Dos tiradas diarias, cada doce horas, igual que el workflow de Actions.
+    # El modo daemon y el cron tienen que coincidir: si no, la columna
     # `observaciones` mediría permanencias con granos distintos según quién
     # ejecutase el pipeline.
     for hora in HORAS_DE_TIRADA:

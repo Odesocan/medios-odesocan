@@ -1340,8 +1340,8 @@ def hashes_conocidos() -> set[str]:
     """
     Pide al corpus remoto qué piezas ya están registradas.
 
-    Con cuatro tiradas diarias esto es lo que evita multiplicar por cuatro el
-    coste: en integración continua la base local arranca vacía en cada
+    Con varias tiradas diarias esto es lo que evita multiplicar el coste por
+    el número de tiradas: en integración continua la base local arranca vacía en cada
     ejecución, así que sin esta consulta el scraper volvería a descargar el
     artículo de cada pieza ya conocida. Si no hay credenciales, se sigue sin
     ella: se pagan descargas de más, pero nada se rompe.

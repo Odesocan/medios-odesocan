@@ -539,6 +539,37 @@ class SeleccionDeCabeceras(unittest.TestCase):
             self.sch.medios_solicitados("rtcv")
 
 
+class CadenciaDeTiradas(SeleccionDeCabeceras):
+    """
+    El cron de Actions y el modo daemon tienen que pedir las mismas horas. Si
+    no, `observaciones` mediría permanencias con granos distintos según quién
+    ejecutase el pipeline, sin que nada lo delatase.
+    """
+
+    # Heredar de SeleccionDeCabeceras es solo para reutilizar su setUp: sus
+    # tests no tienen por qué repetirse aquí.
+    test_vacio_significa_todas = None
+    test_una_o_varias = None
+    test_una_errata_es_un_error_inmediato = None
+
+    def _horas_del_cron(self):
+        import re
+        texto = (RAIZ / ".github" / "workflows" / "scraping.yml").read_text(encoding="utf-8")
+        crons = re.findall(r'^\s*-\s*cron:\s*"([^"]+)"', texto, re.MULTILINE)
+        self.assertEqual(len(crons), 1, "se esperaba un único cron en scraping.yml")
+        minuto, horas, dia, mes, semana = crons[0].split()
+        self.assertEqual((dia, mes, semana), ("*", "*", "*"))
+        return {f"{int(h):02d}:{int(minuto):02d}" for h in horas.split(",")}
+
+    def test_cron_y_daemon_coinciden(self):
+        self.assertEqual(self._horas_del_cron(), set(self.sch.HORAS_DE_TIRADA))
+
+    def test_dos_tiradas_diarias(self):
+        # Decisión del 2026-12-01. Cambiarla es un cambio de instrumento: hay
+        # que anotarlo en docs/estado-instrumentacion.md y en la ficha técnica.
+        self.assertEqual(len(self.sch.HORAS_DE_TIRADA), 2)
+
+
 class ExtraccionDelCuerpo(unittest.TestCase):
     """
     El contenedor con nombre propio gana a la etiqueta <article>: muchas

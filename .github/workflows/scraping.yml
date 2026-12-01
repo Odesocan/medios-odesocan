@@ -7,19 +7,23 @@ name: Scraping medios canarios
  
 on:
   schedule:
-    # Cuatro tiradas diarias, cada seis horas (R5). Es lo que da grano
-    # intradiario a la permanencia en portada: con una sola observación al día,
-    # las piezas que aparecen y desaparecen dentro del mismo ciclo son
-    # invisibles para el instrumento.
+    # Dos tiradas diarias, cada doce horas: 07:17 y 19:17 UTC, que en Canarias
+    # son las 07:17 y las 19:17 en invierno y una hora más en verano. La
+    # portada de la mañana y la del cierre del día. El grano de la permanencia
+    # en portada es, por tanto, de doce horas.
     #
-    # El coste NO se multiplica por cuatro: lo que se repite es el listado (una
-    # petición por cabecera), no la descarga de artículos. El scraper consulta
-    # primero qué piezas ya están en el corpus y se las salta.
+    # Historia (ver docs/estado-instrumentacion.md, apartado 7): de septiembre
+    # a noviembre de 2026 el cron pedía cuatro tiradas (0 2,8,14,20), pero
+    # GitHub fue lanzando cada vez menos, de 3,9 al día a 2,0. El equipo decidió
+    # el 2026-12-01 quedarse en dos para no cargar el pipeline ni Supabase, y
+    # declararlo aquí en vez de dejar que el planificador decida el grano.
     #
-    # GitHub encola los crons con retraso variable: la hora real de arranque
-    # puede desplazarse varias horas. Es comportamiento normal de la
-    # plataforma, no un fallo, y por eso las cuatro tiradas son orientativas.
-    - cron: "0 2,8,14,20 * * *"
+    # Minuto 17 y no 0 a propósito: en punto es cuando GitHub más retrasa y más
+    # tiradas descarta. Aun así la hora real de arranque puede desplazarse;
+    # `observado_en` registra la hora efectiva de cada tirada.
+    #
+    # Debe coincidir con HORAS_DE_TIRADA en scheduler.py (lo comprueba un test).
+    - cron: "17 7,19 * * *"
   workflow_dispatch:   # Permite ejecución manual desde la UI de GitHub Actions
     inputs:
       medio:
