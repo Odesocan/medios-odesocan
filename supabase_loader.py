@@ -84,7 +84,7 @@ def hashes_remotos() -> set[str]:
     """
     Igual que `_hashes_en_supabase`, pero abriendo y cerrando su propia
     conexión. Lo usa el scraper para saber qué piezas ya están en el corpus y
-    no volver a descargarlas en cada una de las cuatro tiradas diarias.
+    no volver a descargarlas en cada tirada.
     """
     pg = conectar_supabase()
     try:
@@ -117,7 +117,7 @@ def _noticias_sqlite(
 
     El filtrado se hace en Python a propósito: pasar el conjunto de hashes
     remotos como parámetros de un NOT IN topa con el límite de variables de
-    SQLite (32.766), y con cuatro tiradas diarias el corpus lo alcanza en
+    SQLite (32.766), y con el volumen diario actual el corpus lo alcanza en
     semanas.
     """
     disponibles = _columnas(sq, "noticias")
