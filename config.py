@@ -112,23 +112,47 @@ MEDIOS = {
             "titular": "h2 a, h3 a, .entry-title a, article a",
             "resumen": ".entry-excerpt, .entry-summary, p.lead",
         },
-        # AVISO (abril 2026): el sitio devuelve ECONNREFUSED de forma persistente.
-        # Se mantiene en config para reactivar cuando el servidor vuelva online.
+        # AVISO (abril 2026, revisado el 2026-12-09): el dominio ya no resuelve.
+        # En abril se anotó ECONNREFUSED, es decir, el servidor rechazaba la
+        # conexión; hoy el fallo es anterior a eso: ni "elpueblocanario.es" ni
+        # su "www" tienen registro A, así que el scraper muere en la resolución
+        # DNS ([Errno -2] Name or service not known) tras agotar los 3 intentos.
         # Total histórico scraping_log: 0 noticias desde el inicio del proyecto.
+        #
+        # PENDIENTE DE DECISIÓN HUMANA: esto no se arregla esperando. O el medio
+        # ha cambiado de dominio, y hay que averiguar cuál, o ha cerrado, y la
+        # cabecera debería retirarse de este config.
     },
     "canariasnoticias": {
         "nombre":  "Canarias Noticias",
         "color":   "#558b2f",
-        "url":     "https://www.canariosnoticias.es",
+        "url":     "https://canariasnoticias.es",
         "rss": [],
         "tipo": "html_only",   # robots.txt bloquea el feed RSS
         "selectores": {
             "titular": "h2 a, h3 a, .entry-title a, article a",
             "resumen": ".entry-excerpt, .entry-summary, p.lead",
         },
-        # AVISO (abril 2026): el sitio devuelve ECONNREFUSED de forma persistente.
-        # Se mantiene en config para reactivar cuando el servidor vuelva online.
-        # Total histórico scraping_log: 0 noticias desde el inicio del proyecto.
+        # CORRECCIÓN (2026-12-09): hasta hoy la url decía
+        # "https://www.canariosnoticias.es", canariOS en vez de canariAS, un
+        # dominio que no existe y que nunca ha existido. De ahí el "0 noticias
+        # desde el inicio del proyecto": el scraper no es que fuera rechazado,
+        # es que jamás llegó a hablar con este medio. El aviso de abril de 2026
+        # lo achacó a un servidor caído, y esa lectura equivocada tapó la
+        # errata durante ocho meses.
+        #
+        # OJO: corregir la url NO recupera la fuente, solo cambia el error.
+        # "canariasnoticias.es" responde 200 y es el medio correcto (sirve
+        # data-theme="canarias-noticias"), pero es una SPA de Next.js: la
+        # portada no trae titulares en el HTML, ni por los selectores de aquí
+        # ni por la vía JSON-LD que ya sabe leer scraper.py (0 bloques
+        # ld+json, y __NEXT_DATA__ con pageProps vacío). Con "html_only" va a
+        # seguir devolviendo 0 noticias, ahora con un 200 en vez de un error
+        # de DNS.
+        #
+        # PENDIENTE DE DECISIÓN HUMANA: sacar datos de aquí exige elegir una
+        # estrategia nueva, navegador headless o la API que alimenta al
+        # cliente, y eso es metodología de scraping, no una errata.
     },
     "canariasahora": {
         "nombre":  "Canarias Ahora",
